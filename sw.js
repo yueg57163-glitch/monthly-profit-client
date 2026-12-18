@@ -1,4 +1,4 @@
-const CACHE_NAME = "monthly-profit-client-v1";
+const CACHE_NAME = "monthly-profit-client-v2";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", event => {
@@ -8,7 +8,6 @@ self.addEventListener("install", event => {
     await self.skipWaiting();
   })());
 });
-
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
@@ -16,20 +15,18 @@ self.addEventListener("activate", event => {
     await self.clients.claim();
   })());
 });
-
 self.addEventListener("fetch", event => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-
   if (req.mode === "navigate" || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/")) {
     event.respondWith((async () => {
       try {
         const fresh = await fetch(req, {cache:"no-store"});
         if (fresh && fresh.ok) {
           const cache = await caches.open(CACHE_NAME);
-          cache.put("./index.html", fresh.clone());
+          await cache.put("./index.html", fresh.clone());
           return fresh;
         }
       } catch (_) {}
@@ -37,7 +34,6 @@ self.addEventListener("fetch", event => {
     })());
     return;
   }
-
   event.respondWith((async () => {
     const cached = await caches.match(req);
     if (cached) return cached;
@@ -45,11 +41,9 @@ self.addEventListener("fetch", event => {
       const fresh = await fetch(req);
       if (fresh && fresh.ok) {
         const cache = await caches.open(CACHE_NAME);
-        cache.put(req, fresh.clone());
+        await cache.put(req, fresh.clone());
       }
       return fresh;
-    } catch (_) {
-      return cached || Response.error();
-    }
+    } catch (_) { return cached || Response.error(); }
   })());
 });

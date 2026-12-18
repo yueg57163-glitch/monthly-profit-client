@@ -1,27 +1,19 @@
-# 月度盈利表客户端（PWA 部署包）
+月度盈利表客户端 PWA 更新包 v2
 
-## 包含内容
-- `index.html`：当前最新五张可编辑画布
-- `manifest.webmanifest`：可安装客户端配置
-- `sw.js`：离线缓存与版本更新检查
-- `icon-192.png`、`icon-512.png`：客户端图标
+本包是用于替换 GitHub 仓库旧版本的更新包。
 
-## 不需要购买服务器或域名
-可使用免费的静态托管服务（例如 GitHub Pages）发布，并使用平台提供的免费网址。
+更新步骤：
+1. 解压本 ZIP。
+2. 打开 GitHub 仓库 monthly-profit-client。
+3. 进入 Code 页面，点击 Add file -> Upload files。
+4. 将本包内 index.html、sw.js、manifest.webmanifest、icon-192.png、icon-512.png 上传到仓库根目录。
+5. 选择覆盖同名旧文件，提交 Commit changes。
+6. 等待 GitHub Pages 部署完成后，打开固定网址并刷新一次。
 
-## 发布方式（GitHub Pages）
-1. 登录 GitHub，创建一个新的公开仓库。
-2. 将本压缩包内所有文件上传到仓库根目录（不要把 ZIP 本身上传后就结束）。
-3. 打开仓库 Settings → Pages。
-4. 在 Build and deployment 中选择 Deploy from a branch，分支选 `main`，目录选 `/ (root)`，保存。
-5. 等待 Pages 发布完成，平台会提供一个固定 HTTPS 网址。
-6. 用手机或电脑浏览器打开该网址，即可使用；支持的浏览器可通过“安装应用/添加到主屏幕”安装。
+本版更新点：
+- 第二、第五张画布顶部状态栏共用可编辑时间与电量。
+- 保留五张独立画布和此前的编辑功能。
+- Service Worker 缓存版本升级为 v2，联网时检查新 index.html。
 
-## 后续自动更新说明
-- 当你在 ChatGPT 里要求修改客户端时，需要把新生成的 `index.html` 替换仓库中的旧文件并提交。
-- 已安装客户端联网后会检查托管网址上的新版本；服务工作线程更新后会自动刷新页面加载新版。
-- 不是实时同步 ChatGPT 对话：只有新文件发布到同一个托管网址后，客户端才会收到更新。
-- 用户手动录入的数据目前保存在当前页面运行状态中；发布更新前请先导出/备份重要数据。此部署包尚未增加跨版本的数据云端同步。
-
-## 重要
-Service Worker 和 PWA 安装功能需要 HTTPS 托管环境（localhost 开发环境除外）。直接双击本地 HTML 文件打开时，自动更新不会工作。
+说明：
+网页内容发布后，已安装客户端联网会检查更新；并非 ChatGPT 对话自动推送。若修改了本地数据，发布升级前请先备份。

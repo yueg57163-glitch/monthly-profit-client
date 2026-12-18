@@ -547,22 +547,18 @@ syncMonthLabels();$("sourceImg").src=imgs[0];setTab();setSelectedDay(16);loadPro
 <script>
 (() => {
   if (!("serviceWorker" in navigator)) return;
-  let reloading = false;
-  if (navigator.serviceWorker.controller) {
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    });
-  }
+  let refreshing = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (refreshing) return;
+    refreshing = true;
+    location.reload();
+  });
   window.addEventListener("load", async () => {
     try {
       const reg = await navigator.serviceWorker.register("./sw.js", {scope:"./"});
-      reg.update().catch(()=>{});
+      await reg.update();
       setInterval(() => reg.update().catch(()=>{}), 60 * 60 * 1000);
-    } catch (e) {
-      console.warn("自动更新服务暂不可用：", e);
-    }
+    } catch (e) { console.warn("Update check unavailable", e); }
   });
 })();
 </script>
