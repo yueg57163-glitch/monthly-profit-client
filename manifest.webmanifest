@@ -1,7 +1,6 @@
 {
   "name": "月度盈利表",
   "short_name": "月度盈利表",
-  "description": "五张独立可编辑月度盈亏画布",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

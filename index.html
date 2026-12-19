@@ -79,7 +79,7 @@ label{display:block;color:#aab6c4;font-size:12px;margin-bottom:9px}input,select{
 </div>
 <div class="preview"><div class="canvas-wrap" id="canvasWrap" style="position:relative;width:min(100%,720px);margin:0 auto">
 <canvas class="art" id="art" style="width:100%;height:auto"></canvas>
-<div id="canvasMonthOverlay" style="display:none;position:absolute;left:61.46%;top:25.31%;width:27.43%;height:3.67%;min-height:30px;background:#fff;border:1px solid #e4e5e7;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.035);align-items:center;overflow:hidden;color:#222">
+<div id="canvasMonthOverlay" style="display:none;position:absolute;left:58.5%;top:25.0%;width:31.0%;height:4.2%;min-height:38px;background:#fff;border:1px solid #e4e5e7;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.035);align-items:center;overflow:hidden;color:#222">
 <button type="button" id="canvasPrevMonth" aria-label="上个月" style="position:relative;z-index:4;flex:0 0 23%;width:23%;height:100%;padding:0;border:0;border-radius:0;background:transparent;color:#222;box-shadow:none;display:flex;align-items:center;justify-content:center">
 <span style="display:block;width:10px;height:10px;border-left:3px solid #222;border-bottom:3px solid #222;transform:rotate(45deg);margin-left:4px"></span></button>
 <span id="canvasMonthLabel" style="flex:1;text-align:center;white-space:nowrap;font:500 20px Arial,'Helvetica Neue',sans-serif;color:#222">2026-12</span>
@@ -121,6 +121,18 @@ const monthLabels=[
  {box:[345,744,185,58],x:438,y:775,format:"cn",font:21,weight:500,color:"#222222",bg:"#ffffff"}
 ];
 let active=0,store={},selectedDays={},productStore={},summaryOverrides={};
+const canvasSettings={};
+const settingIds=["net","wins","losses","zeros","min","max"];
+function captureCanvasSettings(){
+ const values={};
+ settingIds.forEach(id=>{const el=$(id);if(el)values[id]=el.value;});
+ canvasSettings[active]=values;
+}
+function applyCanvasSettings(index){
+ const defaults={net:"1250",wins:"12",losses:"5",zeros:"2",min:"20",max:"180"};
+ const values=canvasSettings[index]||defaults;
+ settingIds.forEach(id=>{const el=$(id);if(el)el.value=values[id]??defaults[id];});
+}
 const $=id=>document.getElementById(id);
 function ym(){return $("month").value||"2026-12"}function k(){return active+"|"+ym()}
 function obj(){if(!store[k()])store[k()]={};return store[k()]}
@@ -200,6 +212,25 @@ function curveSeries(){
  if(!entries.length)return [0,0,0,0,0,0,0,0];
  let running=0;return entries.map(e=>{running+=e.value;return running});
 }
+function drawSecondCanvasMonthPill(g,monthText){
+ const x=354,y=324,w=158,h=47,r=11;
+ g.save();
+ // 清除旧月份字样及边缘残影，再完整绘制圆角按钮。
+ g.fillStyle="#ffffff";g.fillRect(x-8,y-8,w+16,h+16);
+ g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);
+ g.quadraticCurveTo(x+w,y,x+w,y+r);g.lineTo(x+w,y+h-r);
+ g.quadraticCurveTo(x+w,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);
+ g.quadraticCurveTo(x,y+h,x,y+h-r);g.lineTo(x,y+r);
+ g.quadraticCurveTo(x,y,x+r,y);g.closePath();
+ g.fillStyle="#ffffff";g.fill();g.strokeStyle="#e1e3e6";g.lineWidth=1.8;g.stroke();
+ g.strokeStyle="#242424";g.lineWidth=2.7;g.lineCap="round";g.lineJoin="round";
+ g.beginPath();g.moveTo(x+28,y+15);g.lineTo(x+20,y+23.5);g.lineTo(x+28,y+32);g.stroke();
+ g.fillStyle="#242424";g.font="500 20px Arial,'Helvetica Neue',sans-serif";
+ g.textAlign="center";g.textBaseline="middle";g.fillText(monthText,x+96,y+24);
+ g.strokeStyle="#8c9298";g.lineWidth=2.7;g.lineCap="round";g.lineJoin="round";
+ g.beginPath();g.moveTo(x+w-28,y+15);g.lineTo(x+w-20,y+23.5);g.lineTo(x+w-28,y+32);g.stroke();
+ g.restore();
+}
 function stylesForSummary(which,total){
  return which===4
   ? {color:total<0?"#c66d7e":"#55a47b",fill:total<0?"rgba(219,105,128,.22)":"rgba(82,174,132,.22)"}
@@ -224,8 +255,13 @@ function updateSummaryControls(){
 }
 function rounded(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function render(){
+ const renderIndex=active;
+ const renderMonth=ym();
+ $("heading").textContent=titles[renderIndex]+"｜"+renderMonth;
  const c=$("art"),g=c.getContext("2d"),im=new Image();im.onload=()=>{
- c.width=cfg[active].w;c.height=cfg[active].h;g.drawImage(im,0,0,c.width,c.height);
+ // Ignore stale image loads from a previously selected tab or month.
+ if(renderIndex!==active || renderMonth!==ym())return;
+ c.width=cfg[renderIndex].w;c.height=cfg[renderIndex].h;g.drawImage(im,0,0,c.width,c.height);
  // 第二、第五张画布顶部状态栏共用可编辑时间与电量设置，分别按各自原图尺寸定位。
  if(active===1||active===4){
    const isFifth=active===4;
@@ -424,11 +460,16 @@ function render(){
    g.font="bold 48px Arial,'Microsoft YaHei'";
    g.fillText(amount,1012,76);
  }
+ if(active===1){
+   const [monthYear,monthNumber]=ym().split("-");
+   // 最后一步覆盖绘制，防止上方收益摘要白底区域擦掉月份按钮左边框。
+   drawSecondCanvasMonthPill(g,`${monthYear}-${monthNumber}`);
+ }
  g.textAlign="left";$("heading").textContent=titles[active]+"｜"+ym();updateSummaryControls();let s=stats();$("sumwin").textContent=fmt(s.p);$("sumloss").textContent=fmt(s.n);$("sumtotal").textContent=fmt(s.t);$("sumdays").textContent=s.d;
  };
- im.src=imgs[active];
+ im.src=imgs[renderIndex];
 }
-function setTab(){ $("tabs").innerHTML="";titles.forEach((t,i)=>{let b=document.createElement("button");b.textContent=(i+1)+" · "+t;b.className=i===active?"active":"";b.onclick=()=>{active=i;setTab();syncMonthLabels();$("source").classList.remove("show");$("sourceHint").style.display="block";$("toggle").textContent="查看原图";$("sourceImg").src=imgs[active];loadProductFields();loadSummaryOverrides();render()};$("tabs").append(b)})}
+function setTab(){ $("tabs").innerHTML="";titles.forEach((t,i)=>{let b=document.createElement("button");b.textContent=(i+1)+" · "+t;b.className=i===active?"active":"";b.onclick=()=>{captureCanvasSettings();active=i;applyCanvasSettings(i);$("heading").textContent=titles[i]+"｜"+ym();setTab();syncMonthLabels();$("source").classList.remove("show");$("sourceHint").style.display="block";$("toggle").textContent="查看原图";$("sourceImg").src=imgs[active];loadProductFields();loadSummaryOverrides();render()};$("tabs").append(b)})}
 function gen(){
  const [selYear,selMonth]=ym().split("-").map(Number);
  const now=new Date();
@@ -461,6 +502,7 @@ function gen(){
  store[k()]=o;
  render();
 }
+settingIds.forEach(id=>$(id).addEventListener("input",captureCanvasSettings));
 $("generate").onclick=gen;$("clear").onclick=()=>{store[k()]={};render()};
 $("save").onclick=()=>{let d=Number($("date").value.slice(-2)),v=Number($("amount").value);if(!d||!Number.isFinite(v))return alert("请选择日期并填写金额");obj()[d]=v;selectedDays[k()]=d;render()};
 $("remove").onclick=()=>{let d=Number($("date").value.slice(-2));if(d){delete obj()[d];selectedDays[k()]=d;render()}};
@@ -470,7 +512,13 @@ function syncMonthLabels(){
  if($("canvasMonthLabel"))$("canvasMonthLabel").textContent=v;
  if($("monthNav"))$("monthNav").value=v;
  if($("canvasMonthPicker"))$("canvasMonthPicker").value=v;
- if($("canvasMonthOverlay"))$("canvasMonthOverlay").style.display=active===1?"flex":"none";
+ if($("canvasMonthOverlay")){
+   $("canvasMonthOverlay").style.display=active===1?"flex":"none";
+   $("canvasMonthOverlay").style.left="58.5%";
+   $("canvasMonthOverlay").style.top="25.0%";
+   $("canvasMonthOverlay").style.width="31.0%";
+   $("canvasMonthOverlay").style.height="4.2%";
+ }
  if($("summaryPeriodOverlay")){
    const show=active===3||active===4;
    $("summaryPeriodOverlay").style.display=show?"flex":"none";
@@ -542,7 +590,7 @@ $("resetSummary").onclick=()=>{["summaryTotalManual","summaryWinManual","summary
 ["spotValue","contractValue","earnValue"].forEach((id,i)=>$(id).addEventListener("input",()=>{
  const v=productValues();v[["spot","contract","earn"][i]]=Number($(id).value)||0;updateProductTotal();render();
 }));
-syncMonthLabels();$("sourceImg").src=imgs[0];setTab();setSelectedDay(16);loadProductFields();loadSummaryOverrides();render();
+syncMonthLabels();$("sourceImg").src=imgs[0];applyCanvasSettings(0);captureCanvasSettings();setTab();setSelectedDay(16);loadProductFields();loadSummaryOverrides();render();
 </script>
 <script>
 (() => {
